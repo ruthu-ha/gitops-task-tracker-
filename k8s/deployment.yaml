@@ -3,7 +3,8 @@ kind: Deployment
 metadata:
   name: task-tracker
 spec:
-  replicas: 1
+  replicas: 2
+
   selector:
     matchLabels:
       app: task-tracker

@@ -1,22 +1,20 @@
-FROM eclipse-temurin:21-jdk AS build
-
-WORKDIR /workspace
-
-COPY . .
-
-RUN chmod +x mvnw
-RUN ./mvnw --batch-mode --no-transfer-progress clean package -DskipTests
-
-FROM eclipse-temurin:21-jre
+FROM python:3.11-slim
 
 WORKDIR /app
 
-RUN useradd --system --home-dir /app --shell /usr/sbin/nologin spring
+COPY requirements.txt .
 
-COPY --from=build /workspace/target/*.jar app.jar
+RUN pip install --no-cache-dir -r requirements.txt
 
-USER spring
+COPY app.py .
+COPY frontend ./frontend
+
+RUN useradd --system --no-create-home appuser \
+    && mkdir -p /app/data \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+CMD ["gunicorn", "--workers", "2", "--bind", "0.0.0.0:8080", "app:app"]
